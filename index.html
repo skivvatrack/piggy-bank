@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Копилка (Piggy Bank)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <style>
+        :root {
+            /* Material 3 Token-like Variables (Blue/Light Blue/White Theme) */
+            --primary: #0061A4;
+            --on-primary: #FFFFFF;
+            --primary-container: #D1E4FF;
+            --on-primary-container: #001D36;
+            --secondary-container: #D1E4FF; /* Pastel Blue */
+            --background: #FDFBFF;
+            --surface: #FDFBFF;
+            --surface-variant: #E1E2EC;
+            --on-surface: #1A1C1E;
+            --on-surface-variant: #43474E;
+            --outline: #74777F;
+            
+            /* Shapes */
+            --radius-xl: 28px;
+            --radius-full: 100px;
+        }
+
+        * { box-sizing: border-box; tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Google Sans', sans-serif;
+            background-color: var(--background);
+            color: var(--on-surface);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px; /* Mobile width cap */
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+        }
+
+        /* Header */
+        header {
+            margin-top: 20px;
+        }
+        h1 {
+            font-size: 22px;
+            font-weight: 400;
+            color: var(--on-surface);
+            margin: 0;
+            opacity: 0.8;
+        }
+        .date {
+            font-size: 14px;
+            color: var(--on-surface-variant);
+            margin-top: 4px;
+        }
+
+        /* Balance Card */
+        .card-balance {
+            background-color: var(--primary);
+            color: var(--on-primary);
+            padding: 32px 24px;
+            border-radius: var(--radius-xl);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .card-balance:active { transform: scale(0.98); }
+        
+        .balance-label { font-size: 14px; opacity: 0.8; letter-spacing: 0.5px; }
+        .balance-amount { font-size: 48px; font-weight: 500; margin: 8px 0; line-height: 1.1; }
+        .currency { font-size: 24px; opacity: 0.9; }
+
+        /* Goal Progress Card */
+        .card-goal {
+            background-color: var(--primary-container);
+            color: var(--on-primary-container);
+            padding: 24px;
+            border-radius: var(--radius-xl);
+        }
+        
+        .goal-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .goal-title { font-weight: 500; font-size: 16px; }
+        .goal-percent { font-weight: 700; }
+        
+        .progress-track {
+            background-color: rgba(255,255,255,0.5);
+            height: 16px;
+            border-radius: var(--radius-full);
+            overflow: hidden;
+        }
+        .progress-fill {
+            background-color: var(--primary);
+            height: 100%;
+            width: 0%;
+            border-radius: var(--radius-full);
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .goal-details {
+            margin-top: 12px;
+            font-size: 14px;
+            opacity: 0.8;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Recent Transactions */
+        .section-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--on-surface);
+        }
+        
+        .transaction-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            padding-bottom: 100px; /* Space for FAB */
+        }
+        
+        .transaction-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--surface-variant);
+        }
+        
+        .icon-box {
+            width: 40px;
+            height: 40px;
+            background-color: var(--secondary-container);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 16px;
+            color: var(--on-primary-container);
+        }
+        
+        .t-info { flex: 1; }
+        .t-title { font-weight: 500; font-size: 16px; }
+        .t-date { font-size: 12px; color: var(--on-surface-variant); }
+        .t-amount { font-weight: 500; font-size: 16px; color: var(--primary); }
+
+        /* FAB */
+        .fab {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            width: 64px;
+            height: 64px;
+            background-color: var(--primary-container);
+            color: var(--on-primary-container);
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .fab:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.2); }
+        .fab:active { transform: scale(0.95); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        
+        .modal {
+            background: var(--surface);
+            padding: 24px;
+            border-radius: 28px;
+            width: 90%;
+            max-width: 320px;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        .modal-overlay.active .modal { transform: scale(1); }
+        
+        .input-group {
+            margin: 20px 0;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            border: 1px solid var(--outline);
+            border-radius: 12px;
+            outline: none;
+            font-family: 'Google Sans', sans-serif;
+        }
+        input:focus { border-color: var(--primary); border-width: 2px; }
+
+        .btn-row { display: flex; gap: 12px; justify-content: flex-end; }
+        
+        .btn {
+            padding: 12px 24px;
+            border-radius: 100px;
+            border: none;
+            font-weight: 500;
+            font-family: 'Google Sans', sans-serif;
+            cursor: pointer;
+        }
+        .btn-cancel { background: transparent; color: var(--primary); }
+        .btn-save { background: var(--primary); color: var(--on-primary); }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="date" id="currentDate">Вторник, 12 Окт</div>
+        <h1>Привет! 👋</h1>
+    </header>
+
+    <div class="card-balance">
+        <span class="balance-label">Общие накопления</span>
+        <div class="balance-amount" id="totalBalance">0</div>
+        <span class="currency">Рублей</span>
+    </div>
+
+    <div class="card-goal" onclick="editGoal()">
+        <div class="goal-header">
+            <span class="goal-title">Цель: <span id="goalName">Машина</span></span>
+            <span class="goal-percent" id="goalPercent">0%</span>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+        <div class="goal-details">
+            <span id="savedAmount">0 ₽</span>
+            <span id="goalAmount">500 000 ₽</span>
+        </div>
+    </div>
+
+    <div>
+        <div class="section-title">История</div>
+        <ul class="transaction-list" id="transactionList">
+            </ul>
+    </div>
+</div>
+
+<button class="fab" onclick="openModal()">
+    <span class="material-icons-round" style="font-size: 32px;">add</span>
+</button>
+
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <h2 style="margin-top:0;">Добавить</h2>
+        <div class="input-group">
+            <input type="number" id="amountInput" placeholder="Сумма (₽)" autofocus>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-cancel" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-save" onclick="addMoney()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Database Logic (LocalStorage) ---
+    const DB_KEY = 'piggy_bank_data_v1';
+    
+    let state = {
+        balance: 0,
+        goal: 500000,
+        goalName: "Мечта",
+        transactions: []
+    };
+
+    function loadData() {
+        const saved = localStorage.getItem(DB_KEY);
+        if (saved) {
+            state = JSON.parse(saved);
+        }
+        render();
+    }
+
+    function saveData() {
+        localStorage.setItem(DB_KEY, JSON.stringify(state));
+        render();
+    }
+
+    // --- UI Logic ---
+    function render() {
+        // Balance
+        document.getElementById('totalBalance').textContent = state.balance.toLocaleString('ru-RU');
+        
+        // Goal
+        const percent = Math.min(100, Math.round((state.balance / state.goal) * 100));
+        document.getElementById('goalPercent').textContent = percent + '%';
+        document.getElementById('progressBar').style.width = percent + '%';
+        document.getElementById('savedAmount').textContent = state.balance.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById('goalAmount').textContent = state.goal.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById('goalName').textContent = state.goalName;
+
+        // Transactions
+        const list = document.getElementById('transactionList');
+        list.innerHTML = '';
+        state.transactions.slice().reverse().forEach(t => {
+            const li = document.createElement('li');
+            li.className = 'transaction-item';
+            li.innerHTML = `
+                <div class="icon-box">
+                    <span class="material-icons-round">savings</span>
+                </div>
+                <div class="t-info">
+                    <div class="t-title">Пополнение</div>
+                    <div class="t-date">${new Date(t.date).toLocaleDateString('ru-RU')}</div>
+                </div>
+                <div class="t-amount">+${t.amount.toLocaleString('ru-RU')} ₽</div>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    // --- Actions ---
+    function openModal() {
+        document.getElementById('addModal').classList.add('active');
+        document.getElementById('amountInput').focus();
+    }
+
+    function closeModal() {
+        document.getElementById('addModal').classList.remove('active');
+        document.getElementById('amountInput').value = '';
+    }
+
+    function addMoney() {
+        const input = document.getElementById('amountInput');
+        const amount = parseInt(input.value);
+        
+        if (amount && amount > 0) {
+            state.balance += amount;
+            state.transactions.push({
+                amount: amount,
+                date: new Date().toISOString()
+            });
+            saveData();
+            closeModal();
+        }
+    }
+    
+    function editGoal() {
+        const newGoal = prompt("Введите новую цель (сумма):", state.goal);
+        if(newGoal) {
+            state.goal = parseInt(newGoal);
+            saveData();
+        }
+    }
+
+    // Init
+    const dateOptions = { weekday: 'long', day: 'numeric', month: 'short' };
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('ru-RU', dateOptions);
+    
+    loadData();
+
+</script>
+</body>
+</html>
+
